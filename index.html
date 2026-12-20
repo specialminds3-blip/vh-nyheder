@@ -33,7 +33,7 @@
 <label>Tekststørrelse <select id="font"><option value="normal">Stor</option><option value="large">Ekstra stor</option></select></label>
 <label>Automatisk opdatering <select id="interval"><option value="0">Kun manuelt</option><option value="10">Hvert 10. minut</option><option value="30">Hver halve time</option><option value="60">Hver time</option></select></label>
 <label class="check"><input type="checkbox" id="images"> Vis billeder, hvis de findes</label>
-<label class="check"><input type="checkbox" id="summaries"> Vis og oplæs korte beskrivelser</label>
+<label>Nyhedernes længde <select id="length"><option value="headline">Kun overskrift</option><option value="short">Kort beskrivelse (400 tegn)</option><option value="extended">Udvidet beskrivelse (1.500 tegn)</option><option value="full">Alt tilgængeligt tekstindhold</option></select></label><p>Visning og oplæsning bruger samme tekst. Længden afhænger af RSS-feedets indhold.</p>
 <label class="check"><input type="checkbox" id="links"> Vis link til original artikel (kan forlade appen)</label>
 </details>
 <details class="settings"><summary>Forbindelse til RSS (Apps Script)</summary>
@@ -42,7 +42,7 @@
 </details>
 <p id="notice" role="status"></p>
 <div class="actions"><button type="submit">Gem og luk</button><button type="button" id="close" class="secondary">Annuller</button></div>
-<p class="version">VH – Nyheder 1.0.0</p>
+<p class="version">VH – Nyheder 1.0.1</p>
 </form>
 </dialog>
 </body></html>

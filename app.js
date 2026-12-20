@@ -9,13 +9,23 @@ const defaults=[
  ['DR Sporten','https://www.dr.dk/nyheder/service/feeds/sporten',false],
  ['TV 2 Bornholm','https://content.tv2bornholm.dk/helpers/rss?type=nyheder',false]
 ].map(([name,url,enabled])=>({name,url,enabled}));
+const extraFeeds=[
+ ['MigogAalborg','https://migogaalborg.dk/feed/'],
+ ['Dagens.dk','https://www.dagens.dk/rss'],
+ ['Politiken','https://politiken.dk/rss/senestenyt.rss'],
+ ['Kristeligt Dagblad','https://www.kristeligt-dagblad.dk/rss/nyheder']
+].map(([name,url])=>({name,url,enabled:false}));
 const KEY='vh-nyheder-settings-v1', CACHE='vh-nyheder-last-v1';
-let cfg={feeds:defaults,proxy:'',limit:10,font:'normal',interval:30,images:true,summaries:true,links:false};
-try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.feeds))cfg={...cfg,...saved}}catch{}
+let cfg={feeds:defaults,proxy:'',limit:10,font:'normal',interval:30,images:true,length:'extended',links:false};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.feeds)){cfg={...cfg,...saved};if(!saved.length&&saved.summaries===false)cfg.length='headline'}}catch{}
+try{if(!localStorage.getItem('vh-nyheder-feeds-101')){cfg.feeds=[...cfg.feeds,...extraFeeds.filter(x=>!cfg.feeds.some(f=>f.url===x.url))];localStorage.setItem(KEY,JSON.stringify(cfg));localStorage.setItem('vh-nyheder-feeds-101','1')}}catch{}
 let all=[],visible=[],filter='',draft=[],loadSerial=0,refreshTimer,loading=false;
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 function safeUrl(s,base){try{const u=new URL(String(s||''),base);return s&&u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
-function clean(s,max){const t=document.createElement('template');t.innerHTML=String(s||'').replace(/<\/(?:p|div|li)>|<br\s*\/?\s*>/gi,' ');t.content.querySelectorAll('script,style,noscript').forEach(e=>e.remove());const out=(t.content.textContent||'').replace(/\s+/g,' ').trim();return out.length>max?out.slice(0,max).replace(/\s+\S*$/,'')+'…':out}
+function clean(s,max){const t=document.createElement('template');t.innerHTML=String(s||'').replace(/<\/(?:p|div|li)>|<br\s*\/?\s*>/gi,' ');t.content.querySelectorAll('script,style,noscript').forEach(e=>e.remove());const out=(t.content.textContent||'').replace(/\s+/g,' ').trim();return shorten(out,max)}
+function shorten(text,max=Infinity){if(text.length<=max)return text;const cut=text.slice(0,max);return (cut.replace(/\s+\S*$/,'')||cut)+'…'}
+function storyText(item,mode=cfg.length){const desc=item.desc||'',body=item.body||desc;const text=mode==='headline'?'':mode==='short'?shorten(desc||body,400):mode==='extended'?shorten(body,1500):body;return text===item.title?'':text}
+function speechChunks(text,max=700){const out=[];while(text.length>max){let cut=text.lastIndexOf(' ',max);if(cut<max/2)cut=max;out.push(text.slice(0,cut).trim());text=text.slice(cut).trim()}if(text)out.push(text);return out}
 const children=(e,n)=>Array.from(e.children).filter(x=>x.localName===n);
 const field=(e,n)=>children(e,n)[0]?.textContent||'';
 function parseFeed(xml,feed){
@@ -23,7 +33,11 @@ function parseFeed(xml,feed){
  if(doc.querySelector('parsererror')||!['rss','RDF','feed'].includes(doc.documentElement.localName))throw Error('Adressen gav ikke et gyldigt RSS- eller Atom-feed.');
  const rows=Array.from(doc.getElementsByTagNameNS('*','item')).concat(Array.from(doc.getElementsByTagNameNS('*','entry')));
  return rows.slice(0,40).map(row=>{
-  const title=clean(field(row,'title'),230), desc=clean(field(row,'description')||field(row,'summary'),400);
+  const title=clean(field(row,'title'),230), desc=clean(field(row,'description')||field(row,'summary'));
+  const longFields=Array.from(row.children).filter(n=>n.localName==='encoded'||(n.localName==='content'&&(n.namespaceURI==='http://www.w3.org/2005/Atom'||!n.namespaceURI)&&!n.hasAttribute('url')&&!n.hasAttribute('src'))||['body','fulltext','fullText','articleBody'].includes(n.localName));
+  const alternatives=[desc,...longFields.map(n=>clean(n.textContent))];
+  const body=alternatives.reduce((longest,t)=>t.length>longest.length?t:longest,'');
+  const contentFields=longFields.map(n=>({name:n.nodeName,length:clean(n.textContent).length}));
   const links=children(row,'link');const link=safeUrl(links.find(x=>!x.getAttribute('rel')||x.getAttribute('rel')==='alternate')?.getAttribute('href')||field(row,'link'),feed.url);
   const date=Date.parse(field(row,'pubDate')||field(row,'published')||field(row,'updated')||field(row,'date'))||0;
   let image='';
@@ -32,8 +46,8 @@ function parseFeed(xml,feed){
    const url=n.getAttribute('url'),type=n.getAttribute('type')||'',medium=n.getAttribute('medium')||'';
    if(url&&(n.localName==='thumbnail'||type.startsWith('image/')||medium==='image'||/\.(jpe?g|png|webp)(\?|$)/i.test(url))){image=safeUrl(url,feed.url);if(image)break}
   }
-  if(!image){const t=document.createElement('template');t.innerHTML=field(row,'description')||field(row,'summary');image=safeUrl(t.content.querySelector('img')?.getAttribute('src'),feed.url)}
-  return {title,desc,link,date,image,source:feed.name,feedUrl:feed.url};
+  if(!image){const t=document.createElement('template');t.innerHTML=field(row,'description')||field(row,'summary')||longFields[0]?.textContent||'';image=safeUrl(t.content.querySelector('img')?.getAttribute('src'),feed.url)}
+  return {title,desc,body,contentFields,link,date,image,source:feed.name,feedUrl:feed.url};
  }).filter(x=>x.title);
 }
 function getProxy(v){try{const u=new URL(v);return u.protocol==='https:'&&u.hostname==='script.google.com'&&/^\/macros\/s\/[\w-]+\/exec\/?$/.test(u.pathname)&&!u.search&&!u.hash?u.href:''}catch{return ''}}
@@ -76,7 +90,7 @@ function paintArticles(){
   const card=el('article','article'),story=el('div','story'),body=el('div','story-body');card.id='story-'+i;
   if(cfg.images&&safeUrl(item.image)){const img=el('img');img.src=item.image;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();story.append(img)}
   body.append(el('p','meta',[item.source,formatDate(item.date)].filter(Boolean).join(' · ')),el('h2','',item.title));story.append(body);card.append(story);
-  if(cfg.summaries&&item.desc&&item.desc!==item.title)card.append(el('p','description',item.desc));
+  const description=storyText(item);if(description)card.append(el('p','description',description));
   const read=el('button','readOne','🔊 Læs op');read.setAttribute('aria-pressed','false');read.onclick=()=>reading&&activeIndex===i?stopReading():startReading([i]);card.append(read);
   if(cfg.links&&safeUrl(item.link)){const a=el('a','original','Åbn original artikel');a.href=item.link;a.rel='noopener noreferrer';card.append(a)}
   root.append(card);
@@ -105,11 +119,11 @@ function startReading(indices){
  stopReading();if(!nativeFully&&!window.speechSynthesis){$('status').textContent='Oplæsning er ikke tilgængelig her.';return}
  reading=true;const token=run;$('readAll').textContent='■ Stop oplæsning';$('readAll').setAttribute('aria-pressed','true');
  if(nativeFully&&!portalFully&&typeof fully.bind==='function'){try{fully.bind('ttsUtteranceDone','window.vhNewsDone();');fully.bind('ttsUtteranceError','window.vhNewsError();')}catch{}}
+ const queue=indices.flatMap(i=>{const x=visible[i];if(!x)return [];const description=storyText(x);return speechChunks(x.title+(description?'. '+description:'')).map(text=>({i,text}))});
  function next(pos){
   if(token!==run||!reading)return;
-  if(pos>=indices.length){stopReading();return}
-  const i=indices[pos],x=visible[i];if(!x){stopReading();return}mark(i);
-  const text=x.title+(cfg.summaries&&x.desc&&x.desc!==x.title?'. '+x.desc:'');
+  if(pos>=queue.length){stopReading();return}
+  const {i,text}=queue[pos];if(activeIndex!==i)mark(i);
   const id='news-'+Date.now()+'-'+pos;speechId=id;
   const valid=()=>token===run&&speechId===id;
   completion=()=>{if(!valid())return;clearTimeout(speechTimer);speechId='';completion=failed=null;speechTimer=setTimeout(()=>next(pos+1),650)};
@@ -136,18 +150,18 @@ function feedEditor(){
   const nl=el('label','','Kildens navn'),name=el('input');name.value=f.name;name.maxLength=60;name.oninput=()=>{f.name=name.value;sum.textContent=f.name||'Ny kilde';check.setAttribute('aria-label','Aktivér '+f.name)};nl.append(name);
   const ul=el('label','','RSS-adresse'),url=el('input');url.type='url';url.value=f.url;url.oninput=()=>f.url=url.value;ul.append(url);
   const actions=el('div','actions'),test=el('button','secondary','Test'),del=el('button','delete','Slet');test.type=del.type='button';
-  test.onclick=async()=>{const p=$('proxy').value.trim();if(p&&!getProxy(p)){$('notice').textContent='Apps Script-adressen er ikke gyldig.';return}test.disabled=true;test.textContent='Tester …';try{const items=await fetchFeed({...f,url:f.url.trim()},p);$('notice').textContent=f.name+': '+items.length+' nyheder fundet.'}catch(e){$('notice').textContent=f.name+': '+(e.message||'Kunne ikke hente feedet.')}finally{test.disabled=false;test.textContent='Test'}};
+  test.onclick=async()=>{const p=$('proxy').value.trim();if(p&&!getProxy(p)){$('notice').textContent='Apps Script-adressen er ikke gyldig.';return}test.disabled=true;test.textContent='Tester …';try{const items=await fetchFeed({...f,url:f.url.trim()},p);$('notice').textContent=f.name+': '+items.length+' nyheder fundet.\nLængste beskrivelse: '+Math.max(0,...items.map(x=>x.desc.length))+' tegn.\nLængste tekst i feedet: '+Math.max(0,...items.map(x=>x.body.length))+' tegn.\n'+([...new Set(items.flatMap(x=>x.contentFields.filter(f=>f.length>0).map(f=>f.name)))].join(', ')||'Intet separat tekstfelt fundet.')}catch(e){$('notice').textContent=f.name+': '+(e.message||'Kunne ikke hente feedet.')}finally{test.disabled=false;test.textContent='Test'}};
   del.onclick=()=>{draft.splice(i,1);feedEditor()};actions.append(test,del);det.append(nl,ul,actions);row.append(check,det);root.append(row);
  });
 }
-function openAdmin(){stopReading();draft=JSON.parse(JSON.stringify(cfg.feeds));feedEditor();for(const id of ['proxy','limit','font','interval'])$(id).value=cfg[id];for(const id of ['images','summaries','links'])$(id).checked=!!cfg[id];$('notice').textContent='';$('admin').showModal()}
+function openAdmin(){stopReading();draft=JSON.parse(JSON.stringify(cfg.feeds));feedEditor();for(const id of ['proxy','limit','font','interval','length'])$(id).value=cfg[id];for(const id of ['images','links'])$(id).checked=!!cfg[id];$('notice').textContent='';$('admin').showModal()}
 $('add').onclick=()=>{draft.push({name:'',url:'',enabled:true});feedEditor();const last=$('feedList').lastElementChild?.querySelector('details');if(last){last.open=true;last.querySelector('input').focus()}};
 $('close').onclick=()=>$('admin').close();
 $('settings').onsubmit=e=>{
  e.preventDefault();const p=$('proxy').value.trim();
  if(p&&!getProxy(p)){$('notice').textContent='Indtast en gyldig Apps Script /exec-adresse.';return}
  if(draft.some(f=>!f.name.trim()||!safeUrl(f.url.trim()))){$('notice').textContent='Alle kilder skal have navn og en https:// RSS-adresse.';return}
- cfg={feeds:draft.map(f=>({...f,name:f.name.trim(),url:f.url.trim()})),proxy:p,limit:Number($('limit').value),font:$('font').value,interval:Number($('interval').value),images:$('images').checked,summaries:$('summaries').checked,links:$('links').checked};
+ cfg={feeds:draft.map(f=>({...f,name:f.name.trim(),url:f.url.trim()})),proxy:p,limit:Number($('limit').value),font:$('font').value,interval:Number($('interval').value),images:$('images').checked,length:$('length').value,links:$('links').checked};
  try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch{$('notice').textContent='Indstillinger kunne ikke gemmes på enheden.';return}
  $('admin').close();filter='';paintArticles();schedule();load();
 };

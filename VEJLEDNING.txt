@@ -1,4 +1,4 @@
-VH – NYHEDER 1.0.0
+VH – NYHEDER 1.0.1
 ==================
 
 1. GITHUB
@@ -60,3 +60,8 @@ fra billedets host. Artikellinks er slået fra som standard.
 Ingen automatisk viderestilling til artikel eller original hjemmeside.
 Indstillinger og sidst hentede nyheder gemmes lokalt i browseren.
 Ved offentlig lancering: kontrollér de enkelte mediers vilkår for viderevisning.
+
+NYT I 1.0.1
+Udvidet beskrivelse er standard. Under Visning vælges tekstlængde.
+Test ved en RSS-kilde viser antal tegn i feedets længste tekst og eventuelle ekstra tekstfelter.
+Fire nye feed-kandidater er tilføjet, slå dem til manuelt. Ingen garanti for CORS eller tekstlængde.

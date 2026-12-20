@@ -1,0 +1,62 @@
+VH – NYHEDER 1.0.0
+==================
+
+1. GITHUB
+Pak ZIP-filen ud. Upload følgende 7 filer direkte i roden af vh-nyheder:
+index.html, style.css, app.js, manifest.json, sw.js, icon-192.png, icon-512.png.
+Code.gs og denne vejledning er ikke nødvendige på GitHub.
+Aktivér GitHub Pages under Settings > Pages, Deploy from a branch, main, /(root).
+Åbn den offentliggjorte URL, fx
+https://specialminds3-blip.github.io/vh-nyheder/
+
+2. PRØV DIREKTE
+Appen prøver først de valgte RSS-feeds direkte fra browseren.
+Afviser browseren dem pga. CORS, skal du sætte Apps Script op nedenfor.
+
+3. GOOGLE APPS SCRIPT (ANBEFALET)
+Åbn https://script.google.com/ og opret et nyt projekt.
+Kald det VH Nyheder RSS.
+Erstat indholdet i Code.gs med hele indholdet fra ZIP-filens Code.gs.
+Gem projektet.
+Tryk Implementer (Deploy) > Ny implementering (New deployment).
+Vælg Webapp.
+Kør som: Mig (Me).
+Hvem har adgang: Alle (Anyone) – ikke "alle med en Google-konto".
+Tryk Implementer, og giv tilladelse til at hente eksterne RSS-feeds.
+Kopiér webappens adresse, som slutter med /exec.
+Hvis du åbner adressen alene, skal den vise en JSON-besked om aktiv forbindelse.
+Hvis "Alle" ikke findes på en arbejdskonto, kan organisationen have begrænset
+offentlige webapps. En privat Google-konto kan bruges til den offentlige RSS-test.
+
+4. I VH NYHEDER
+Tryk tre gange hurtigt på VH-logoet.
+Fold "Forbindelse til RSS (Apps Script)" ud.
+Indsæt /exec-adressen.
+Tryk Gem og luk.
+Nu prøver appen at hente de valgte feeds via Apps Script.
+Under hver nyhedskilde kan du trykke Test – også før du gemmer.
+Hvis en kilde ikke virker, fjern dens flueben og prøv de øvrige.
+De angivne feedadresser er kandidater; tilgængelighed er ikke garanteret.
+
+5. TILFØJ TIL PORTAL
+Brug admin i VH Portalen og tilføj en app ved navn Nyheder og adressen på
+vh-nyheder. Hvis "Tilføj ny app" er skjult i din portalversion, skal vi
+tilføje Nyheder i portalens appkatalog i en separat opdatering.
+Vi tester på Motorola/Fully, når nyhederne er kommet frem.
+
+6. EKSTRA KILDER
+I Nyheders admin kan du tilføje et nyt HTTPS RSS-feed.
+Bruger du Apps Script-mellemleddet, skal du også føje præcis den nye URL til
+ALLOWED_FEEDS i Code.gs og genimplementere projektet (ny version under
+Administrer implementeringer; behold /exec-adressen).
+Det er bevidst, så det offentlige mellemled ikke kan bruges som vilkårlig proxy.
+Apps Script henter kun de godkendte offentlige feeds og cacher mindre feeds
+i op til 10 minutter. Google har kvoter for tjenesten.
+
+7. VIGTIGT
+Appen viser titler og korte uddrag fra feedet, ikke hele artiklerne.
+Billeder vises, når feedet leverer en HTTPS-billedadresse. De hentes direkte
+fra billedets host. Artikellinks er slået fra som standard.
+Ingen automatisk viderestilling til artikel eller original hjemmeside.
+Indstillinger og sidst hentede nyheder gemmes lokalt i browseren.
+Ved offentlig lancering: kontrollér de enkelte mediers vilkår for viderevisning.

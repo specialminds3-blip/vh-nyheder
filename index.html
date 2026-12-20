@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#235b76">
+<meta name="referrer" content="no-referrer">
+<title>Nyheder – Vores Hverdag</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="../vh-faelles/vh-header.css">
+<link rel="stylesheet" href="style.css">
+<script src="../vh-faelles/vh-header.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="sharedHeader"></div>
+<main>
+<header id="fallbackHeader"><button id="back" class="back" aria-label="Tilbage til Vores Hverdag">⌂<span>Tilbage</span></button><h1>Nyheder</h1><button id="logo" aria-label="Vores Hverdag. Tryk tre gange for administration"><img src="../vh-faelles/vh-logo.png" alt="VH" onerror="this.hidden=true;this.parentElement.textContent='VH'"></button></header>
+<nav id="filters" aria-label="Nyhedskilder"></nav>
+<div class="toolbar"><p id="status" role="status">Henter nyheder …</p><button id="refresh" class="secondary" aria-label="Opdater nyheder">↻ Opdater</button></div>
+<section id="articles" aria-label="Seneste nyheder"></section>
+</main>
+<footer><button id="readAll" disabled>🔊 Læs alle nyheder</button></footer>
+<dialog id="admin">
+<form id="settings">
+<h2>Nyheder – administration</h2>
+<p>Vælg nyhedskilder med flueben. Tryk på navnet for at redigere eller teste.</p>
+<div id="feedList"></div>
+<button type="button" class="secondary" id="add">＋ Tilføj RSS-feed</button>
+<details class="settings"><summary>Visning</summary>
+<label>Antal nyheder <select id="limit"><option>5</option><option>10</option><option>15</option><option>20</option></select></label>
+<label>Tekststørrelse <select id="font"><option value="normal">Stor</option><option value="large">Ekstra stor</option></select></label>
+<label>Automatisk opdatering <select id="interval"><option value="0">Kun manuelt</option><option value="10">Hvert 10. minut</option><option value="30">Hver halve time</option><option value="60">Hver time</option></select></label>
+<label class="check"><input type="checkbox" id="images"> Vis billeder, hvis de findes</label>
+<label class="check"><input type="checkbox" id="summaries"> Vis og oplæs korte beskrivelser</label>
+<label class="check"><input type="checkbox" id="links"> Vis link til original artikel (kan forlade appen)</label>
+</details>
+<details class="settings"><summary>Forbindelse til RSS (Apps Script)</summary>
+<label>Webapp-URL (slutter på /exec) <input id="proxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+<p>Uden denne adresse forsøger appen at hente feeds direkte. Brug vejledningen i ZIP-filen, hvis der ikke vises nyheder.</p>
+</details>
+<p id="notice" role="status"></p>
+<div class="actions"><button type="submit">Gem og luk</button><button type="button" id="close" class="secondary">Annuller</button></div>
+<p class="version">VH – Nyheder 1.0.0</p>
+</form>
+</dialog>
+</body></html>

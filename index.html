@@ -21,14 +21,22 @@
 <div class="toolbar"><p id="status" role="status">Henter nyheder …</p><button id="refresh" class="secondary" aria-label="Opdater nyheder">↻ Opdater</button></div>
 <section id="articles" aria-label="Seneste nyheder"></section>
 </main>
-<footer><button id="readAll" disabled>🔊 Læs alle nyheder</button></footer>
+<footer class="vh-read-footer" id="vhReadFooter"><button class="vh-read-button" id="readAll" type="button" aria-label="Læs alle nyheder" aria-pressed="false" disabled>🔊 Læs op</button></footer>
 <dialog id="admin">
 <form id="settings">
-<h2>Nyheder – administration</h2>
+<h2>Administration</h2><details class="vh-view-settings" id="vhViewDetails"><summary>Visningsindstillinger</summary>
+<label class="vh-direction-label" for="vhViewDirection">Skærmretning</label>
+<select id="vhViewDirection"><option value="default">Standard (enhedsafhængig)</option><option value="portrait">Lodret</option><option value="landscape">Vandret</option></select>
+<p class="vh-view-hint" id="vhViewHint">Skærmretningen synkroniseres med Vores Hverdag.</p>
+<div class="vh-color-editor" id="viewColor"><div class="vh-color-label">Baggrundsfarve</div><div class="vh-color-choices" role="group" aria-label="Baggrundsfarve">
+<button type="button" class="vh-color-choice" data-color="#ffffff" aria-pressed="false"><span class="vh-color-swatch vh-color-white"></span>Hvid</button>
+<button type="button" class="vh-color-choice" data-color="#000000" aria-pressed="false"><span class="vh-color-swatch vh-color-black"></span>Sort</button>
+<label class="vh-color-choice vh-palette"><span class="vh-color-swatch vh-color-custom"></span>Vælg farve<input type="color" id="viewColorInput" aria-label="Vælg en valgfri baggrundsfarve"></label>
+</div><div class="vh-color-current"><span class="vh-preview"></span><span class="vh-current-text"></span></div><button type="button" class="vh-color-reset">Gendan standardbaggrund</button></div></details>
 <p>Vælg nyhedskilder med flueben. Tryk på navnet for at redigere eller teste.</p>
 <div id="feedList"></div>
 <button type="button" class="secondary" id="add">＋ Tilføj RSS-feed</button>
-<details class="settings"><summary>Visning</summary>
+<details class="settings"><summary>Nyhedsvisning</summary>
 <label>Antal nyheder <select id="limit"><option>5</option><option>10</option><option>15</option><option>20</option></select></label>
 <label>Tekststørrelse <select id="font"><option value="normal">Stor</option><option value="large">Ekstra stor</option></select></label>
 <label>Automatisk opdatering <select id="interval"><option value="0">Kun manuelt</option><option value="10">Hvert 10. minut</option><option value="30">Hver halve time</option><option value="60">Hver time</option></select></label>
@@ -42,7 +50,7 @@
 </details>
 <p id="notice" role="status"></p>
 <div class="actions"><button type="submit">Gem og luk</button><button type="button" id="close" class="secondary">Annuller</button></div>
-<p class="version">VH – Nyheder 1.0.1</p>
+<p class="version">VH – Nyheder 1.0.2</p>
 </form>
 </dialog>
 </body></html>
